@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boiler maldito</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f4f2; --surface: #fff; --border: #e3e3e0;
+  --text: #191919; --muted: #666; --grid: #ececea; --axis: #c4c4c0;
+  --temp: #f47230; --hum: #257de0; --track: #e0e0dc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111; --surface: #191919; --border: #2c2c2c;
+    --text: #efefef; --muted: #9c9c9c; --grid: #262626; --axis: #444;
+    --temp: #e76624; --hum: #338ced; --track: #2e2e2e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111; --surface: #191919; --border: #2c2c2c;
+  --text: #efefef; --muted: #9c9c9c; --grid: #262626; --axis: #444;
+  --temp: #e76624; --hum: #338ced; --track: #2e2e2e;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
+h1 { font-size: 22px; margin: 0; }
+#status { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+button {
+  font: inherit; font-size: 14px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--axis); }
+button.on { background: var(--text); color: var(--surface); border-color: var(--text); }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 20px 0 16px; }
+.tiles { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
+@media (max-width: 680px) {
+  .top { grid-template-columns: minmax(0, 1fr); }
+  .tiles { grid-template-rows: none; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.tile { display: flex; flex-direction: column; justify-content: center; }
+
+.boiler { display: flex; flex-direction: column; align-items: center; }
+.boiler-head { align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.boiler-head h2 { font-size: 14px; font-weight: 600; margin: 0; }
+.boiler-head .hint { color: var(--muted); font-size: 13px; }
+.dial { position: relative; width: min(100%, 270px); margin-top: 2px; }
+.dial svg { height: auto; aspect-ratio: 240 / 220; touch-action: none; cursor: grab; border-radius: 24px; }
+.dial svg:active { cursor: grabbing; }
+.dial svg:focus { outline: none; }
+.dial svg:focus-visible { outline: 2px solid var(--hum); outline-offset: 2px; }
+.dial svg text { font-size: 12px; }
+.dial .halo { opacity: 0; }
+.dial.moving .halo { animation: halo 1.1s ease-in-out infinite; }
+@keyframes halo { 0%, 100% { opacity: .1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .dial.moving .halo { animation: none; opacity: .25; } }
+.dial-center {
+  position: absolute; left: 50%; top: 50.9%; transform: translate(-50%, -50%);
+  text-align: center; pointer-events: none; white-space: nowrap;
+}
+.dial-value { font-size: 56px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.dial-value small { font-size: 22px; font-weight: 500; color: var(--muted); margin-left: 1px; }
+.dial-sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.dial-sub.err { color: var(--temp); }
+.steps { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); display: flex; gap: 12px; }
+.steps button { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
+button:disabled { opacity: .4; cursor: default; }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.presets button { min-width: 48px; }
+.boiler-foot { color: var(--muted); font-size: 12px; margin-top: 10px; text-align: center; min-height: 17px; font-variant-numeric: tabular-nums; }
+.tile .label { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.tile .value { font-size: 40px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tile .value small { font-size: 18px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.tile .sub { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ranges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chart { position: relative; margin-bottom: 12px; }
+.chart h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; display: flex; align-items: center; gap: 6px; }
+svg { display: block; width: 100%; height: 200px; touch-action: pan-y; }
+svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip {
+  position: absolute; pointer-events: none; display: none; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 9px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+  font-variant-numeric: tabular-nums;
+}
+.tip b { font-weight: 600; }
+.empty { color: var(--muted); text-align: center; padding: 70px 0; }
+details { margin-top: 4px; }
+summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 500; }
+footer { color: var(--muted); font-size: 13px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Boiler maldito</h1>
+      <div id="status">loading…</div>
+    </div>
+    <div class="actions">
+      <button id="refresh">Refresh</button>
+      <button id="csv">Download CSV</button>
+    </div>
+  </header>
+
+  <section class="top">
+    <div class="card boiler">
+      <div class="boiler-head">
+        <h2>Boiler</h2>
+        <span class="hint">temperature setting</span>
+      </div>
+      <div class="dial" id="dial">
+        <svg viewBox="0 0 240 220" role="slider" tabindex="0" aria-label="Boiler temperature setting"
+             aria-valuemin="0" aria-valuemax="100"></svg>
+        <div class="dial-center">
+          <div class="dial-value" id="b-value">–</div>
+          <div class="dial-sub" id="b-sub">loading…</div>
+        </div>
+        <div class="steps">
+          <button data-step="-1" aria-label="Decrease 1%">−</button>
+          <button data-step="1" aria-label="Increase 1%">+</button>
+        </div>
+      </div>
+      <div class="presets" id="presets">
+        <button data-pos="0">Min</button>
+        <button data-pos="25">25</button>
+        <button data-pos="50">50</button>
+        <button data-pos="75">75</button>
+        <button data-pos="100">Max</button>
+      </div>
+      <div class="boiler-foot" id="b-foot"></div>
+    </div>
+
+    <div class="tiles">
+      <div class="card tile">
+        <div class="label"><span class="swatch" style="background:var(--temp)"></span>Temperature</div>
+        <div class="value" id="t-now">–</div>
+        <div class="sub" id="t-sub">&nbsp;</div>
+      </div>
+      <div class="card tile">
+        <div class="label"><span class="swatch" style="background:var(--hum)"></span>Humidity</div>
+        <div class="value" id="h-now">–</div>
+        <div class="sub" id="h-sub">&nbsp;</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ranges" id="ranges">
+    <button data-h="6">6 h</button>
+    <button data-h="24" class="on">24 h</button>
+    <button data-h="72">3 days</button>
+    <button data-h="0">All</button>
+  </div>
+
+  <div class="card chart" id="c-temp">
+    <h2><span class="swatch" style="background:var(--temp)"></span>Temperature (°C)</h2>
+    <svg></svg><div class="tip"></div>
+  </div>
+  <div class="card chart" id="c-hum">
+    <h2><span class="swatch" style="background:var(--hum)"></span>Humidity (%)</h2>
+    <svg></svg><div class="tip"></div>
+  </div>
+
+  <details id="table">
+    <summary>Show as table</summary>
+    <table><thead><tr><th>When</th><th>Temp (°C)</th><th>Humidity (%)</th></tr></thead><tbody></tbody></table>
+  </details>
+
+  <footer id="foot"></footer>
+</main>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const H = 3600e3;
+let data = null, fetchedAt = 0, rangeH = 24, offline = false, loadTimer;
+
+const pad = n => String(n).padStart(2, '0');
+const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const ddmm = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+const when = t => { const d = new Date(t); return `${ddmm(d)} ${hhmm(d)}`; };
+const ago = ms => {
+  const m = Math.round(ms / 60e3);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  return h < 48 ? `${h} h ${pad(m % 60)} ago` : `${Math.floor(h / 24)} days ago`;
+};
+
+function allPoints() {
+  if (!data || data.newest_age_s === null) return [];
+  const n = data.temp.length, newest = fetchedAt - data.newest_age_s * 1000;
+  return data.temp.map((temp, i) => ({
+    t: newest - (n - 1 - i) * data.interval_s * 1000, temp, hum: data.hum[i],
+  }));
+}
+function windowPoints() {
+  const pts = allPoints();
+  if (!rangeH) return pts;
+  const from = Date.now() - rangeH * H;
+  return pts.filter(p => p.t >= from);
+}
+
+async function loadData() {
+  try {
+    const r = await fetch('/data.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    data = await r.json();
+    fetchedAt = Date.now();
+    offline = false;
+    render();
+  } catch (e) {
+    offline = true;
+    tickStatus();
+  }
+}
+
+function load() {
+  clearTimeout(loadTimer);
+  return Promise.all([loadData(), loadBoiler()]).then(scheduleLoad);
+}
+
+function scheduleLoad() {
+  let ms = 60e3;
+  if (data && data.newest_age_s !== null) {
+    const age = data.newest_age_s + (Date.now() - fetchedAt) / 1000;
+    ms = Math.max(8, data.interval_s - age + 8) * 1000;
+  }
+  clearTimeout(loadTimer);
+  loadTimer = setTimeout(() => document.visibilityState === 'visible' && load(), ms);
+}
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function niceStep(raw) {
+  for (const s of [1, 2, 5, 10, 20, 50]) if (s >= raw) return s;
+  return 100;
+}
+
+const charts = {};
+
+function drawChart(id, key, unit, color, pts, x0, x1) {
+  const card = $('#' + id), svg = $('svg', card);
+  svg.textContent = '';
+  const W = svg.clientWidth || 600, Ht = 200, m = { l: 34, r: 14, t: 10, b: 24 };
+  svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`);
+
+  const vals = pts.map(p => p[key]).filter(v => v !== null);
+  if (!vals.length) {
+    const t = el('text', { x: W / 2, y: Ht / 2, 'text-anchor': 'middle' }, svg);
+    t.textContent = 'no readings in this range';
+    charts[id] = null;
+    return;
+  }
+
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const step = niceStep(Math.max(hi - lo, 4) / 4);
+  lo = Math.floor((lo - 1) / step) * step;
+  hi = Math.ceil((hi + 1) / step) * step;
+
+  const X = t => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r);
+  const Y = v => Ht - m.b - (v - lo) / (hi - lo) * (Ht - m.t - m.b);
+
+  for (let v = lo; v <= hi; v += step) {
+    el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' }, svg);
+    el('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v;
+  }
+
+  const span = x1 - x0;
+  const tickMs = [1, 2, 3, 6, 12, 24, 48, 96].map(h => h * H)
+    .find(s => span / s <= Math.max(2, W / 90)) || 96 * H;
+  const mid = new Date(x0); mid.setHours(0, 0, 0, 0);
+  for (let t = mid.getTime(); t <= x1; t += tickMs) {
+    if (t < x0) continue;
+    const d = new Date(t), x = X(t);
+    el('line', { x1: x, x2: x, y1: Ht - m.b, y2: Ht - m.b + 4, stroke: 'var(--axis)' }, svg);
+    const label = tickMs >= 24 * H || (d.getHours() === 0 && d.getMinutes() === 0) ? ddmm(d) : hhmm(d);
+    el('text', { x, y: Ht - 6, 'text-anchor': 'middle' }, svg).textContent = label;
+  }
+  el('line', { x1: m.l, x2: W - m.r, y1: Ht - m.b, y2: Ht - m.b, stroke: 'var(--axis)' }, svg);
+
+  let d = '', run = [];
+  const flush = () => {
+    if (run.length === 1) el('circle', { cx: run[0][0], cy: run[0][1], r: 3, fill: color }, svg);
+    else if (run.length) d += 'M' + run.map(p => p.join(',')).join('L');
+    run = [];
+  };
+  for (const p of pts) {
+    if (p[key] === null) flush();
+    else run.push([X(p.t).toFixed(1), Y(p[key]).toFixed(1)]);
+  }
+  flush();
+  el('path', { d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+
+  const hover = el('g', { visibility: 'hidden' }, svg);
+  const cross = el('line', { y1: m.t, y2: Ht - m.b, stroke: 'var(--axis)', 'stroke-dasharray': '3 3' }, hover);
+  const dot = el('circle', { r: 5, fill: color, stroke: 'var(--surface)', 'stroke-width': 2 }, hover);
+
+  const hit = el('rect', { x: m.l, y: 0, width: W - m.l - m.r, height: Ht, fill: 'transparent' }, svg);
+  hit.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect();
+    const x = (e.clientX - r.left) * W / r.width;
+    setHover(x0 + (x - m.l) / (W - m.l - m.r) * (x1 - x0), id);
+  });
+  hit.addEventListener('pointerleave', () => setHover(null));
+
+  charts[id] = { key, unit, X, Y, W, hover, cross, dot, card, pts };
+}
+
+function setHover(t, source) {
+  for (const id in charts) {
+    const c = charts[id];
+    if (!c) continue;
+    const tip = $('.tip', c.card);
+    if (t === null) { c.hover.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; continue; }
+
+    let best = c.pts[0];
+    for (const p of c.pts) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
+    const x = c.X(best.t);
+    c.cross.setAttribute('x1', x); c.cross.setAttribute('x2', x);
+    const v = best[c.key];
+    c.dot.setAttribute('visibility', v === null ? 'hidden' : 'inherit');
+    if (v !== null) { c.dot.setAttribute('cx', x); c.dot.setAttribute('cy', c.Y(v)); }
+    c.hover.setAttribute('visibility', 'visible');
+
+    if (id !== source) { tip.style.display = 'none'; continue; }
+    const fmt = (val, u) => val === null ? 'failed' : `${val} ${u}`;
+    tip.innerHTML = `${when(best.t)} · <b>${fmt(best.temp, '°C')}</b> · <b>${fmt(best.hum, '%')}</b>`;
+    tip.style.display = 'block';
+    const svgBox = $('svg', c.card);
+    const px = svgBox.offsetLeft + x * svgBox.clientWidth / c.W;
+    const left = Math.min(Math.max(px - tip.offsetWidth / 2, 8), c.card.clientWidth - tip.offsetWidth - 8);
+    tip.style.left = left + 'px';
+    tip.style.top = (svgBox.offsetTop - 4) + 'px';
+  }
+}
+
+function tile(prefix, key, unit, pts, all) {
+  const last = [...all].reverse().find(p => p[key] !== null);
+  const vals = pts.map(p => p[key]).filter(v => v !== null);
+  $(`#${prefix}-now`).innerHTML = last ? `${last[key]}<small>${unit}</small>` : '–';
+  let sub = last ? ago(Date.now() - last.t) : 'no readings yet';
+  if (vals.length) sub += ` · min ${Math.min(...vals)} · max ${Math.max(...vals)}`;
+  $(`#${prefix}-sub`).textContent = sub;
+}
+
+function render() {
+  const all = allPoints(), pts = windowPoints();
+  const x1 = Date.now();
+  const x0 = rangeH ? x1 - rangeH * H : (all.length ? all[0].t : x1 - H);
+
+  tile('t', 'temp', '°C', pts, all);
+  tile('h', 'hum', '%', pts, all);
+  drawChart('c-temp', 'temp', '°C', 'var(--temp)', pts, x0, x1);
+  drawChart('c-hum', 'hum', '%', 'var(--hum)', pts, x0, x1);
+  if ($('#table').open) renderTable();
+
+  const fails = all.filter(p => p.temp === null).length;
+  const days = (data.capacity * data.interval_s / 86400).toFixed(1).replace('.0', '');
+  $('#foot').textContent =
+    `${all.length} of ${data.capacity} readings (one every ${data.interval_s / 60} min, keeps ${days} days)` +
+    (fails ? ` · ${fails} failed` : '') +
+    " · all of it lives in the ESP's RAM, unplug it and it's gone.";
+  tickStatus();
+}
+
+function renderTable() {
+  const rows = windowPoints().reverse().map(p =>
+    `<tr><td>${when(p.t)}</td><td>${p.temp ?? '–'}</td><td>${p.hum ?? '–'}</td></tr>`);
+  $('#table tbody').innerHTML = rows.join('') || '<tr><td colspan="3">no readings</td></tr>';
+}
+
+function tickStatus() {
+  if (offline) {
+    $('#status').textContent = "no answer from the ESP, check that it's powered and on the network";
+    return;
+  }
+  if (!data) return;
+  if (data.newest_age_s === null) { $('#status').textContent = 'online · waiting for the first reading'; return; }
+  const left = Math.round(data.interval_s - data.newest_age_s - (Date.now() - fetchedAt) / 1000);
+  $('#status').textContent = left > 0
+    ? `online · next reading in ${Math.floor(left / 60)}:${pad(left % 60)}`
+    : 'online · reading the sensor…';
+}
+
+const dialEl = $('#dial'), dialSvg = $('svg', dialEl);
+const CX = 120, CY = 112, R_IN = 84, R_OUT = 102, R_HANDLE = 93, TICKS = 51;
+const polar = (deg, r) => [CX + r * Math.sin(deg * Math.PI / 180), CY - r * Math.cos(deg * Math.PI / 180)];
+const posAngle = p => -135 + p * 2.7;
+const mix = p => `color-mix(in oklch, var(--temp) ${p}%, var(--hum))`;
+
+let boiler = null;
+let want = null;
+let boilerErr = false, dragging = false, sending = false, sendTimer, watchTimer;
+
+const ticks = [];
+for (let i = 0; i < TICKS; i++) {
+  const p = i * 100 / (TICKS - 1), a = posAngle(p);
+  const [x1, y1] = polar(a, R_IN), [x2, y2] = polar(a, R_OUT);
+  ticks.push({ p, el: el('line', { x1, y1, x2, y2, 'stroke-width': 3.2, 'stroke-linecap': 'round' }, dialSvg) });
+}
+for (const [label, p] of [['min', 0], ['max', 100]]) {
+  const [x, y] = polar(posAngle(p), R_OUT + 4);
+  el('text', { x, y: y + 16, 'text-anchor': 'middle' }, dialSvg).textContent = label;
+}
+const halo = el('circle', { class: 'halo', r: 19 }, dialSvg);
+const handle = el('circle', { r: 11, fill: 'var(--surface)', 'stroke-width': 4 }, dialSvg);
+
+const shownPos = () => want ?? boiler?.pos ?? null;
+
+function renderBoiler() {
+  const p = shownPos(), known = p !== null;
+
+  for (const t of ticks) {
+    const on = known && t.p <= p + 0.01;
+    t.el.setAttribute('stroke', on ? 'var(--temp)' : 'var(--track)');
+    t.el.style.stroke = on ? mix(t.p) : '';
+  }
+  handle.style.display = halo.style.display = known ? '' : 'none';
+  if (known) {
+    const [x, y] = polar(posAngle(p), R_HANDLE);
+    for (const c of [handle, halo]) { c.setAttribute('cx', x); c.setAttribute('cy', y); }
+    handle.setAttribute('stroke', 'var(--temp)'); handle.style.stroke = mix(p);
+    halo.setAttribute('fill', 'var(--temp)'); halo.style.fill = mix(p);
+  }
+
+  $('#b-value').innerHTML = known ? `${p}<small>%</small>` : '–';
+  if (known) dialSvg.setAttribute('aria-valuenow', p);
+  else dialSvg.removeAttribute('aria-valuenow');
+  dialSvg.setAttribute('aria-valuetext', known ? `${p}%` : 'position unknown');
+
+  const moving = want === null && !!boiler?.moving;
+  dialEl.classList.toggle('moving', moving || sending);
+  let sub = 'idle', err = false;
+  if (dragging) sub = 'release to turn';
+  else if (want !== null) sub = 'sending…';
+  else if (boilerErr) { sub = 'no answer'; err = true; }
+  else if (!boiler) sub = 'loading…';
+  else if (boiler.pos === null) sub = 'pick a position';
+  else if (moving) sub = 'turning…';
+  $('#b-sub').textContent = sub;
+  $('#b-sub').classList.toggle('err', err);
+
+  for (const b of $('.steps', dialEl).children) b.disabled = !known;
+  for (const b of $('#presets').children) b.classList.toggle('on', known && +b.dataset.pos === p);
+
+  $('#b-foot').textContent = !boiler ? '' : boiler.pos === null
+    ? "The ESP just booted and doesn't know where the knob is. It won't move until you pick a position."
+    : `pulse ${boiler.us} µs`;
+}
+
+async function loadBoiler() {
+  try {
+    const r = await fetch('/boiler', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    boiler = await r.json();
+    boilerErr = false;
+  } catch (e) {
+    boilerErr = true;
+  }
+  renderBoiler();
+  watchMoving();
+}
+
+function watchMoving() {
+  clearTimeout(watchTimer);
+  if (boiler?.moving && want === null) watchTimer = setTimeout(loadBoiler, 600);
+}
+
+function choose(p, waitMs) {
+  want = Math.max(0, Math.min(100, Math.round(p)));
+  renderBoiler();
+  clearTimeout(sendTimer);
+  if (!dragging) sendTimer = setTimeout(send, waitMs);
+}
+
+async function send() {
+  if (want === null) return;
+  if (sending) { sendTimer = setTimeout(send, 150); return; }
+  const p = want;
+  sending = true;
+  try {
+    const r = await fetch('/boiler?pos=' + p, { method: 'POST' });
+    if (!r.ok) throw new Error(r.status);
+    boiler = await r.json();
+    boilerErr = false;
+  } catch (e) {
+    boilerErr = true;
+  }
+  sending = false;
+  if (want === p) want = null;
+  renderBoiler();
+  watchMoving();
+}
+
+function angleAt(e) {
+  const r = dialSvg.getBoundingClientRect();
+  const x = (e.clientX - r.left) * 240 / r.width - CX, y = (e.clientY - r.top) * 220 / r.height - CY;
+  return { a: Math.atan2(x, -y) * 180 / Math.PI, d: Math.hypot(x, y) };
+}
+
+function dragTo(e, first) {
+  const { a } = angleAt(e), cur = shownPos();
+  let p;
+  if (Math.abs(a) > 135) p = (cur ?? 50) < 50 ? 0 : 100;
+  else p = (a + 135) / 2.7;
+  if (!first && cur !== null && Math.abs(p - cur) > 50) return;
+  choose(p, 0);
+}
+
+dialSvg.addEventListener('pointerdown', e => {
+  if (e.button || angleAt(e).d < 55) return;
+  dragging = true;
+  dialSvg.setPointerCapture(e.pointerId);
+  dragTo(e, true);
+});
+dialSvg.addEventListener('pointermove', e => dragging && dragTo(e, false));
+const endDrag = () => {
+  if (!dragging) return;
+  dragging = false;
+  choose(shownPos(), 0);
+};
+dialSvg.addEventListener('pointerup', endDrag);
+dialSvg.addEventListener('pointercancel', endDrag);
+dialSvg.addEventListener('keydown', e => {
+  const p = shownPos();
+  const next = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
+  if (next !== undefined && p !== null) choose(p + next, 500);
+  else if (e.key === 'Home') choose(0, 0);
+  else if (e.key === 'End') choose(100, 0);
+  else return;
+  e.preventDefault();
+});
+$('.steps', dialEl).addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b && shownPos() !== null) choose(shownPos() + +b.dataset.step, 500);
+});
+$('#presets').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) choose(+b.dataset.pos, 0);
+});
+renderBoiler();
+
+function downloadCsv() {
+  const rows = allPoints().map(p => {
+    const d = new Date(p.t);
+    const ts = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${hhmm(d)}`;
+    return `${ts},${p.temp ?? ''},${p.hum ?? ''}`;
+  });
+  const blob = new Blob(['datetime,temp_c,humidity_pct\n' + rows.join('\n') + '\n'], { type: 'text/csv' });
+  const a = document.createElement('a');
+  const now = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = `boiler-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$('#ranges').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  rangeH = +b.dataset.h;
+  for (const x of $('#ranges').children) x.classList.toggle('on', x === b);
+  if (data) render();
+});
+$('#refresh').onclick = load;
+$('#csv').onclick = () => data && downloadCsv();
+$('#table').addEventListener('toggle', () => $('#table').open && renderTable());
+window.addEventListener('resize', () => data && render());
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && load());
+
+setInterval(tickStatus, 1000);
+load();
+</script>
+</body>
+</html>

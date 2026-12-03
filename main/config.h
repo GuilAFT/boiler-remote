@@ -22,3 +22,5 @@
 #define AP_SSID "boiler-maldito"
 #define AP_PASSWORD "boilermaldito"
 #define AP_CHANNEL 6
+
+#define AWAKE_AFTER_REQUEST_S 30

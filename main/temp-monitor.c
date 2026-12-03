@@ -4,6 +4,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "history.h"
+#include "server.h"
 #include "servo.h"
 #include "wifi.h"
 
@@ -50,6 +51,7 @@ void app_main(void) {
   servo_init();
   ESP_ERROR_CHECK(dht11_new(DHT11_GPIO, &dht));
   wifi_start();
+  server_start();
 
   while (1) {
     sample_if_due();

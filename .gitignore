@@ -1,1 +1,3 @@
 build/
+main/wifi_secrets.h
+managed_components/

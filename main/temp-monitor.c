@@ -1,6 +1,7 @@
 #include "config.h"
 #include "dht11.h"
 #include "esp_log.h"
+#include "esp_pm.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "history.h"
@@ -45,8 +46,18 @@ static void sample_if_due(void) {
   history_record(now, ok ? &reading : NULL);
 }
 
+static void power_save_start(void) {
+  esp_pm_config_t pm = {
+      .max_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
+      .min_freq_mhz = CONFIG_XTAL_FREQ,
+      .light_sleep_enable = true,
+  };
+  ESP_ERROR_CHECK(esp_pm_configure(&pm));
+}
+
 void app_main(void) {
   main_task = xTaskGetCurrentTaskHandle();
+  power_save_start();
   history_init();
   servo_init();
   ESP_ERROR_CHECK(dht11_new(DHT11_GPIO, &dht));

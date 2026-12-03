@@ -4,6 +4,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "history.h"
+#include "servo.h"
 #include "wifi.h"
 
 #define delay(time) vTaskDelay(pdMS_TO_TICKS(time))
@@ -46,6 +47,7 @@ static void sample_if_due(void) {
 void app_main(void) {
   main_task = xTaskGetCurrentTaskHandle();
   history_init();
+  servo_init();
   ESP_ERROR_CHECK(dht11_new(DHT11_GPIO, &dht));
   wifi_start();
 

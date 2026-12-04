@@ -1,0 +1,42 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.1.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          cp main/wifi_secrets.h.example main/wifi_secrets.h
+          idf.py build
+          idf.py size
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            build/temp-monitor.bin
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+            build/flash_args
+
+  mock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Smoke-test the mock device
+        run: |
+          python3 tools/mock_device.py --port 8080 &
+          sleep 1
+          curl -sf localhost:8080/ | grep -q '<title>Boiler maldito</title>'
+          curl -sf localhost:8080/data.json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["temp"]) == len(d["hum"]) > 0'
+          curl -sf -X POST 'localhost:8080/boiler?pos=40' | grep -q '"pos": 40'

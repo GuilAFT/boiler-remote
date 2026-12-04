@@ -37,6 +37,6 @@ jobs:
         run: |
           python3 tools/mock_device.py --port 8080 &
           sleep 1
-          curl -sf localhost:8080/ | grep -q '<title>Boiler maldito</title>'
+          curl -sf localhost:8080/ | grep -q '<title>Boiler remote</title>'
           curl -sf localhost:8080/data.json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["temp"]) == len(d["hum"]) > 0'
           curl -sf -X POST 'localhost:8080/boiler?pos=40' | grep -q '"pos": 40'

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fake boiler-maldito on localhost, for working on the dashboard without the ESP32.
+"""Fake boiler-remote on localhost, for working on the dashboard without the ESP32.
 
 Serves main/dashboard.html and the same HTTP API as main/server.c, backed by
 simulated readings and a servo that takes time to reach its target.
@@ -142,7 +142,7 @@ def main():
     args = ap.parse_args()
 
     Handler.device = Device(args.days, args.seed)
-    print(f"mock boiler-maldito on http://localhost:{args.port}")
+    print(f"mock boiler-remote on http://localhost:{args.port}")
     ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
 
 

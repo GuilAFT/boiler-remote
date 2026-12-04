@@ -1,10 +1,10 @@
 <div align="center">
 
-# boiler-maldito
+# boiler-remote
 
 **An ESP32 that turns a dumb water heater's knob from your phone and logs the room's temperature and humidity.**
 
-[![build](https://github.com/GuilAFT/boiler-maldito/actions/workflows/build.yml/badge.svg)](https://github.com/GuilAFT/boiler-maldito/actions/workflows/build.yml)
+[![build](https://github.com/GuilAFT/boiler-remote/actions/workflows/build.yml/badge.svg)](https://github.com/GuilAFT/boiler-remote/actions/workflows/build.yml)
 ![ESP-IDF 6.1](https://img.shields.io/badge/ESP--IDF-6.1-e7352c)
 ![C](https://img.shields.io/badge/firmware-C-555)
 ![no dependencies](https://img.shields.io/badge/dashboard-zero%20dependencies-2ea44f)
@@ -46,7 +46,7 @@ The interesting parts are in the firmware, about 1,000 lines of C on ESP-IDF wit
 | **History that survives crashes** | 2,880 readings (10 days at one per 5 min) live in **RTC memory** (`RTC_NOINIT_ATTR`, about 5.8 KB). They survive panics and watchdog resets, and are cleared only by a power-on reset. Readings sit in a ring of fixed time slots, and missed slots are filled in as gaps, so the timeline stays aligned after a hiccup. See [`history.c`](main/history.c). |
 | **Gentle, safe servo** | LEDC PWM at 50 Hz with 14-bit resolution. The pulse ramps 20 µs per period instead of jumping, and is **cut 1.5 s after the target is reached**, so the servo does not buzz or draw current while it waits. The last position is kept in RTC memory. After a cold boot the firmware does **not move until someone picks a position**, so the knob never jumps unexpectedly. See [`servo.c`](main/servo.c). |
 | **Low power** | Automatic light sleep with tickless idle and DFS (frequency drops to XTAL), plus Wi-Fi modem sleep. Any HTTP request keeps the radio fully awake for 30 s so the dashboard feels instant, and the servo holds a PM lock only while it moves. Wi-Fi NVS and PHY calibration storage are off, so nothing wears the flash. |
-| **Wi-Fi that recovers** | Joins the home network and announces itself over **mDNS** as `boiler-maldito.local`. If it cannot join within 20 s it starts its **own WPA2 access point** (`192.168.4.1`), keeps retrying the home network every 60 s, and shuts the AP down once it joins. |
+| **Wi-Fi that recovers** | Joins the home network and announces itself over **mDNS** as `boiler-remote.local`. If it cannot join within 20 s it starts its **own WPA2 access point** (`192.168.4.1`), keeps retrying the home network every 60 s, and shuts the AP down once it joins. |
 | **Streaming HTTP API** | `esp_http_server` with chunked responses. Ten days of JSON or CSV stream out through a 1 KB buffer instead of being built in RAM. |
 
 ## Architecture
@@ -93,8 +93,8 @@ The [hardware page](docs/hardware/README.md) has the bill of materials, the conn
 | `POST` | `/boiler?us=500..2500` | Send a raw pulse width, for calibration |
 
 ```sh
-curl http://boiler-maldito.local/data.json
-curl -X POST 'http://boiler-maldito.local/boiler?pos=75'
+curl http://boiler-remote.local/data.json
+curl -X POST 'http://boiler-remote.local/boiler?pos=75'
 ```
 
 ## Build and flash
@@ -107,7 +107,7 @@ idf.py set-target esp32
 idf.py build flash monitor
 ```
 
-Then open `http://boiler-maldito.local`. If the board cannot reach your network, join the `boiler-maldito` Wi-Fi network and open `http://192.168.4.1`.
+Then open `http://boiler-remote.local`. If the board cannot reach your network, join the `boiler-remote` Wi-Fi network and open `http://192.168.4.1`.
 
 Pins, the sample interval, the servo range and the fallback AP's name and password are all in [`main/config.h`](main/config.h).
 

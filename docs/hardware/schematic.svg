@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">
-  <title>boiler-maldito: sensor and servo wiring</title>
+  <title>boiler-remote: sensor and servo wiring</title>
   <style>
     .w   { stroke: #008400; stroke-width: 2.5; fill: none; stroke-linecap: square; }
     .b   { stroke: #840000; stroke-width: 2.5; fill: #FFFFC2; }
@@ -169,7 +169,7 @@
   <g>
     <rect class="fr" x="830" y="660" width="340" height="130" fill="#FFFFF8"/>
     <path class="fr" d="M830 700 H1170 M830 730 H1170 M830 760 H1170 M1000 730 V790"/>
-    <text class="tbh" x="842" y="687">boiler-maldito</text>
+    <text class="tbh" x="842" y="687">boiler-remote</text>
     <text class="tb" x="842" y="720">Sensor and servo wiring</text>
     <text class="tb" x="842" y="750">Sheet 1 / 1</text>
     <text class="tb" x="1012" y="750">Rev A</text>

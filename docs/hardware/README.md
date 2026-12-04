@@ -43,7 +43,7 @@ The knob's range rarely matches the servo's full 500–2500 µs. To calibrate:
 
 1. Turn the knob by hand to MIN, then send pulses until the horn lines up:
    ```sh
-   curl -X POST 'http://boiler-maldito.local/boiler?us=700'
+   curl -X POST 'http://boiler-remote.local/boiler?us=700'
    ```
 2. Do the same at MAX.
 3. Put both values in `SERVO_US_AT_MIN` and `SERVO_US_AT_MAX` in `main/config.h`. The dashboard's 0–100 % then maps onto exactly that arc.

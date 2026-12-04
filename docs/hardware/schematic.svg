@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+  <title>boiler-maldito: sensor and servo wiring</title>
+  <style>
+    .w   { stroke: #008400; stroke-width: 2.5; fill: none; stroke-linecap: square; }
+    .b   { stroke: #840000; stroke-width: 2.5; fill: #FFFFC2; }
+    .p   { stroke: #840000; stroke-width: 2; fill: none; }
+    .pw  { stroke: #840000; stroke-width: 2; fill: none; }
+    .j   { fill: #008400; }
+    .fr  { stroke: #840000; stroke-width: 1.5; fill: none; }
+    .pin { fill: #008484; font-size: 13px; }
+    .ref { fill: #008484; font-size: 14px; font-weight: 700; }
+    .val { fill: #008484; font-size: 13px; }
+    .pwr { fill: #840000; font-size: 13px; font-weight: 700; }
+    .net { fill: #000084; font-size: 12px; font-style: italic; }
+    .note{ fill: #333; font-size: 12.5px; }
+    .tb  { fill: #840000; font-size: 12px; }
+    .tbh { fill: #840000; font-size: 17px; font-weight: 700; }
+    .zone{ fill: #840000; font-size: 11px; text-anchor: middle; }
+  </style>
+
+  <defs>
+    <!-- power flag, origin at the wire end -->
+    <g id="vcc"><path class="pw" d="M0 0 V-14 M-10 -14 H10"/></g>
+    <!-- ground, origin at the wire end -->
+    <g id="gnd"><path class="pw" d="M0 0 V10 M-12 10 H12 M-7 16 H7 M-2.5 22 H2.5"/></g>
+  </defs>
+
+  <rect width="1200" height="820" fill="#FFFFF8"/>
+
+  <!-- sheet frame with zones -->
+  <rect class="fr" x="10" y="10" width="1180" height="800"/>
+  <rect class="fr" x="30" y="30" width="1140" height="760"/>
+  <g class="fr">
+    <path d="M220 10 V30 M410 10 V30 M600 10 V30 M790 10 V30 M980 10 V30
+             M220 790 V810 M410 790 V810 M600 790 V810 M790 790 V810 M980 790 V810
+             M10 220 H30 M10 410 H30 M10 600 H30 M1170 220 H1190 M1170 410 H1190 M1170 600 H1190"/>
+  </g>
+  <g class="zone">
+    <text x="125" y="24">1</text><text x="315" y="24">2</text><text x="505" y="24">3</text>
+    <text x="695" y="24">4</text><text x="885" y="24">5</text><text x="1075" y="24">6</text>
+    <text x="125" y="804">1</text><text x="315" y="804">2</text><text x="505" y="804">3</text>
+    <text x="695" y="804">4</text><text x="885" y="804">5</text><text x="1075" y="804">6</text>
+    <text x="20" y="129">A</text><text x="20" y="319">B</text><text x="20" y="509">C</text><text x="20" y="699">D</text>
+    <text x="1180" y="129">A</text><text x="1180" y="319">B</text><text x="1180" y="509">C</text><text x="1180" y="699">D</text>
+  </g>
+
+  <!-- ================= J1: 5 V supply ================= -->
+  <text class="ref" x="70" y="210">J1</text>
+  <rect class="b" x="70" y="220" width="100" height="200"/>
+  <path class="p" d="M170 250 H200 M170 390 H200"/>
+  <text class="pin" x="162" y="255" text-anchor="end">VBUS</text>
+  <text class="pin" x="162" y="395" text-anchor="end">GND</text>
+  <text class="val" x="78" y="315">USB</text>
+  <text class="val" x="78" y="333">5 V</text>
+  <text class="val" x="78" y="351">≥ 1 A</text>
+  <text class="val" x="70" y="440">5 V supply</text>
+
+  <path class="w" d="M200 250 H390"/>
+  <path class="w" d="M300 250 V214"/>
+  <circle class="j" cx="300" cy="250" r="4.5"/>
+  <use href="#vcc" x="300" y="214"/>
+  <text class="pwr" x="300" y="190" text-anchor="middle">+5V</text>
+
+  <path class="w" d="M200 390 H390"/>
+  <path class="w" d="M300 390 V420"/>
+  <circle class="j" cx="300" cy="390" r="4.5"/>
+  <use href="#gnd" x="300" y="420"/>
+
+  <!-- ================= U1: ESP32 ================= -->
+  <text class="ref" x="420" y="180">U1</text>
+  <rect class="b" x="420" y="190" width="220" height="260"/>
+  <path class="p" d="M390 250 H420 M390 320 H420 M390 390 H420 M640 260 H670 M640 380 H670"/>
+  <text class="pin" x="430" y="255">5V</text>
+  <text class="pin" x="430" y="325">3V3</text>
+  <text class="pin" x="430" y="395">GND</text>
+  <text class="pin" x="630" y="265" text-anchor="end">GPIO27</text>
+  <text class="pin" x="630" y="385" text-anchor="end">GPIO26</text>
+  <text class="pin" x="630" y="283" text-anchor="end" opacity=".7">RMT RX</text>
+  <text class="pin" x="630" y="403" text-anchor="end" opacity=".7">LEDC PWM</text>
+  <text class="val" x="420" y="470">ESP32-WROOM-32 dev board</text>
+
+  <path class="w" d="M390 320 H350 V294"/>
+  <use href="#vcc" x="350" y="294"/>
+  <text class="pwr" x="350" y="270" text-anchor="middle">+3V3</text>
+
+  <!-- ================= DHT11 data + R1 ================= -->
+  <path class="w" d="M670 260 H720 V200 H870"/>
+  <circle class="j" cx="780" cy="200" r="4.5"/>
+  <path class="w" d="M780 200 V177 M780 123 V104"/>
+  <rect class="b" x="771" y="125" width="18" height="50"/>
+  <use href="#vcc" x="780" y="104"/>
+  <text class="pwr" x="780" y="80" text-anchor="middle">+3V3</text>
+  <text class="ref" x="797" y="145">R1</text>
+  <text class="val" x="797" y="163">10 kΩ</text>
+  <text class="net" x="800" y="193">DHT_DATA</text>
+
+  <!-- ================= U2: DHT11 ================= -->
+  <text class="ref" x="900" y="130">U2</text>
+  <rect class="b" x="900" y="140" width="140" height="120"/>
+  <path class="p" d="M870 160 H900 M870 200 H900 M870 240 H900"/>
+  <text class="pin" x="910" y="165">VCC</text>
+  <text class="pin" x="910" y="205">DATA</text>
+  <text class="pin" x="910" y="245">GND</text>
+  <text class="val" x="900" y="280">DHT11 module</text>
+  <text class="val" x="900" y="297">temp + humidity</text>
+
+  <path class="w" d="M870 160 H850 V144"/>
+  <use href="#vcc" x="850" y="144"/>
+  <text class="pwr" x="850" y="120" text-anchor="middle">+3V3</text>
+  <path class="w" d="M870 240 H850 V262"/>
+  <use href="#gnd" x="850" y="262"/>
+
+  <!-- C1: decoupling at U2 -->
+  <use href="#vcc" x="1095" y="154"/>
+  <text class="pwr" x="1095" y="130" text-anchor="middle">+3V3</text>
+  <path class="w" d="M1095 154 V186 M1095 198 V230"/>
+  <path class="pw" d="M1079 186 H1111 M1079 198 H1111" stroke-width="3"/>
+  <use href="#gnd" x="1095" y="230"/>
+  <text class="ref" x="1112" y="184">C1</text>
+  <text class="val" x="1112" y="211">100nF</text>
+
+  <!-- ================= servo PWM + R2 ================= -->
+  <path class="w" d="M670 380 H720 V480 H735 M785 480 H870"/>
+  <rect class="b" x="735" y="471" width="50" height="18"/>
+  <text class="ref" x="735" y="462">R2</text>
+  <text class="val" x="760" y="462">330 Ω</text>
+  <text class="net" x="795" y="505">SERVO_PWM</text>
+
+  <!-- ================= M1: servo ================= -->
+  <text class="ref" x="900" y="410">M1</text>
+  <rect class="b" x="900" y="420" width="140" height="120"/>
+  <path class="p" d="M870 450 H900 M870 480 H900 M870 510 H900"/>
+  <text class="pin" x="910" y="455">V+  <tspan opacity=".7">red</tspan></text>
+  <text class="pin" x="910" y="485">PWM <tspan opacity=".7">orange</tspan></text>
+  <text class="pin" x="910" y="515">GND <tspan opacity=".7">brown</tspan></text>
+  <text class="val" x="900" y="560">SG90 micro servo</text>
+  <text class="val" x="900" y="577">coupled to the knob</text>
+
+  <path class="w" d="M870 450 H850 V414"/>
+  <use href="#vcc" x="850" y="414"/>
+  <text class="pwr" x="850" y="390" text-anchor="middle">+5V</text>
+  <path class="w" d="M870 510 H850 V532"/>
+  <use href="#gnd" x="850" y="532"/>
+
+  <!-- C2: bulk at the servo connector -->
+  <use href="#vcc" x="1095" y="434"/>
+  <text class="pwr" x="1095" y="410" text-anchor="middle">+5V</text>
+  <path class="w" d="M1095 434 V466 M1095 480 V512"/>
+  <path class="pw" d="M1079 466 H1111" stroke-width="3"/>
+  <rect x="1079" y="474" width="32" height="6" fill="#840000"/>
+  <text class="pwr" x="1072" y="463" text-anchor="end">+</text>
+  <use href="#gnd" x="1095" y="512"/>
+  <text class="ref" x="1116" y="464">C2</text>
+  <text class="val" x="1116" y="482">470µF</text>
+  <text class="val" x="1116" y="499">≥6.3V</text>
+
+  <!-- ================= notes ================= -->
+  <text class="ref" x="60" y="625" fill="#840000">NOTES</text>
+  <g class="note">
+    <text x="60" y="650">1. Every ground symbol is the same net. GPIO numbers come from main/config.h.</text>
+    <text x="60" y="672">2. R1: the 3-pin DHT11 breakout already carries it; fit it only for the bare sensor.</text>
+    <text x="60" y="694">3. R2: protects GPIO26 if the servo browns out or a lead shorts. SG90 reads 3.3 V logic.</text>
+    <text x="60" y="716">4. C2: right at the servo plug, soaks up start-up spikes (SG90 stall ≈ 650 mA).</text>
+    <text x="60" y="738">5. PWM: LEDC, 50 Hz, 14 bit, 500–2500 µs, 20 µs per step; cut 1.5 s after target.</text>
+    <text x="60" y="760">6. DHT11 frame is captured by RMT RX at 1 µs resolution; no CPU busy-wait.</text>
+  </g>
+
+  <!-- ================= title block ================= -->
+  <g>
+    <rect class="fr" x="830" y="660" width="340" height="130" fill="#FFFFF8"/>
+    <path class="fr" d="M830 700 H1170 M830 730 H1170 M830 760 H1170 M1000 730 V790"/>
+    <text class="tbh" x="842" y="687">boiler-maldito</text>
+    <text class="tb" x="842" y="720">Sensor and servo wiring</text>
+    <text class="tb" x="842" y="750">Sheet 1 / 1</text>
+    <text class="tb" x="1012" y="750">Rev A</text>
+    <text class="tb" x="842" y="780">2026-12-04</text>
+    <text class="tb" x="1012" y="780">ESP-IDF 6.1 · ESP32</text>
+  </g>
+</svg>
